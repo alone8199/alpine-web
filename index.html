@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ws: wss:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
+<title>Alpine Web — 浏览器里的完整 Alpine Linux</title>
+<meta name="description" content="基于 v86 (WebAssembly) 的完整 Alpine Linux：内核、磁盘、终端、网络与 apk 全部运行在浏览器中，支持文件持久化。">
+<meta name="theme-color" content="#181818">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23007acc'/%3E%3Cpath d='M6 23 13.5 8.6l3.9 6.6 2.1-3.3L26 23z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/xterm/xterm.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 图标符号表 -->
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-logo" viewBox="0 0 48 48">
+    <rect width="48" height="48" rx="8" fill="currentColor"/>
+    <path d="M9 35 20.2 12.6l6 10 3.2-5 9.6 17.4z" fill="#fff"/>
+  </symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h1.6l1-1.6h6.8l1 1.6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></symbol>
+  <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 12h10l1-12M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M8.5 12h7M8.5 16h5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.9 2.2c-.9.6-1.4 1.1-1.4 2.1"/><circle cx="12" cy="17.2" r=".4" fill="currentColor"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7L20 14"/><path d="M20 9v5h-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m0 0 6-6m-6 6 6 6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 10H5z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 12h10l1-12M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6.5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V5.5M5 12v6.5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol>
+  <symbol id="i-storage" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <!-- ───────────── 顶栏 ───────────── -->
+  <header class="topbar">
+    <div class="brand" id="brandLink">
+      <svg class="logo"><use href="#i-logo"/></svg>
+      <div class="brand-text">
+        <h1>Alpine Web</h1>
+        <p>Alpine Linux 3.25.1 · i686 · v86</p>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <button class="status-pill" id="statusPill" data-state="loading" title="虚拟机状态">
+        <i class="dot"></i><span id="statusText">准备中</span>
+      </button>
+      <button class="net-chip" id="netChip" data-state="unknown" title="网络状态（点击打开网络面板）">
+        <i class="net-dot"></i><span id="netChipText">网络</span>
+      </button>
+    </div>
+
+    <div class="topbar-right top-actions">
+      <button class="icon-btn hide-mobile" id="btnShot" title="终端截图" aria-label="终端截图">
+        <svg class="ico"><use href="#i-camera"/></svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="切换明暗主题" aria-label="切换主题">
+        <svg class="ico" id="themeIcon"><use href="#i-moon"/></svg>
+      </button>
+      <button class="icon-btn hide-mobile" id="btnFullscreen" title="全屏 / 专注模式" aria-label="全屏">
+        <svg class="ico"><use href="#i-fullscreen"/></svg>
+      </button>
+      <button class="icon-btn" id="btnHelp" title="快速上手" aria-label="帮助">
+        <svg class="ico"><use href="#i-help"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSettingsTop" title="设置" aria-label="设置">
+        <svg class="ico"><use href="#i-gear"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSidebarTop" title="工作台" aria-label="工作台" hidden>
+        <svg class="ico"><use href="#i-panel"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 网络异常横幅 -->
+  <div class="banner" id="netBanner" role="alert" hidden>
+    <span class="banner-badge">!</span>
+    <div class="banner-text">
+      <b id="netBannerTitle">网络中继连接中断</b>
+      <span id="netBannerDetail">guest 暂时无法访问外网</span>
+    </div>
+    <div class="banner-actions">
+      <button class="btn sm" id="bannerRetry" type="button">重试</button>
+      <button class="btn sm" id="bannerSwitch" type="button">切换网络</button>
+      <button class="btn sm primary" id="bannerRestart" type="button">重启系统</button>
+      <button class="icon-btn sm" id="bannerClose" type="button" title="暂时隐藏"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ───────────── 主区域：活动栏 + 舞台 + 工作台 ───────────── -->
+  <main class="main" id="main">
+    <nav class="rail" id="rail" aria-label="工作台导航">
+      <button class="rail-btn active" data-rail-tab="quick" type="button" title="快捷命令" aria-label="快捷命令">
+        <svg class="ico"><use href="#i-bolt"/></svg><span>快捷</span>
+      </button>
+      <button class="rail-btn" data-rail-tab="files" type="button" title="文件" aria-label="文件">
+        <svg class="ico"><use href="#i-folder"/></svg><span>文件</span>
+      </button>
+      <button class="rail-btn" data-rail-tab="network" type="button" title="网络" aria-label="网络">
+        <svg class="ico"><use href="#i-globe"/></svg><span>网络</span>
+      </button>
+      <button class="rail-btn" data-rail-tab="system" type="button" title="系统" aria-label="系统">
+        <svg class="ico"><use href="#i-cpu"/></svg><span>系统</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <span class="rail-badge" aria-hidden="true">v86</span>
+    </nav>
+
+    <section class="stage" id="stage">
+      <!-- 终端 -->
+      <section class="pane pane-term" id="termPane" aria-label="串口终端">
+        <header class="pane-bar">
+          <div class="win-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="pane-id">
+            <b>终端</b><em>root@alpine · ttyS0 · 115200 8n1</em>
+          </div>
+          <div class="pane-tools">
+            <button class="tool-btn" id="btnSearch" type="button" title="搜索 (Ctrl/Cmd+F)" aria-label="搜索">
+              <svg class="ico"><use href="#i-search"/></svg>
+            </button>
+            <button class="tool-btn" id="btnClear" type="button" title="清屏" aria-label="清屏">
+              <svg class="ico"><use href="#i-clear"/></svg>
+            </button>
+            <button class="tool-btn" id="btnCopyTool" type="button" title="复制选区" aria-label="复制选区" disabled>
+              <svg class="ico"><use href="#i-copy"/></svg>
+            </button>
+            <button class="tool-btn" id="btnPasteTool" type="button" title="粘贴" aria-label="粘贴">
+              <svg class="ico"><use href="#i-paste"/></svg>
+            </button>
+            <span class="tool-sep" aria-hidden="true"></span>
+            <div class="seg" id="viewSwitch" role="group" aria-label="视图切换">
+              <button class="seg-btn active" data-view="term" type="button">终端</button>
+              <button class="seg-btn" data-view="screen" type="button">VGA</button>
+            </div>
+          </div>
+        </header>
+        <div class="term-wrap" id="termWrap">
+          <div id="terminal"></div>
+
+          <div class="term-search" id="termSearch" hidden>
+            <input id="searchInput" class="search-input" type="text" placeholder="搜索终端输出…" autocomplete="off" spellcheck="false" aria-label="搜索终端输出">
+            <span class="search-count" id="searchCount"></span>
+            <button class="icon-btn sm" id="searchPrev" type="button" title="上一个" aria-label="上一个">↑</button>
+            <button class="icon-btn sm" id="searchNext" type="button" title="下一个" aria-label="下一个">↓</button>
+            <button class="icon-btn sm" id="searchClose" type="button" title="关闭搜索" aria-label="关闭搜索">×</button>
+          </div>
+
+          <div class="sel-tools" id="selTools" hidden>
+            <span class="sel-count" id="selCount"></span>
+            <button class="mini-btn accent" id="selCopy" type="button">复制</button>
+            <button class="mini-btn" id="selPaste" type="button">粘贴</button>
+          </div>
+
+          <div class="paste-helper" id="pasteHelper" hidden>
+            <div class="paste-helper-head">长按此处（或 Ctrl/Cmd+V）粘贴文本</div>
+            <textarea id="pasteHelperInput" rows="2" spellcheck="false" aria-label="粘贴内容"></textarea>
+            <div class="paste-helper-actions">
+              <button class="mini-btn" id="pasteHelperCancel" type="button">取消</button>
+              <button class="mini-btn accent" id="pasteHelperSend" type="button">发送到终端</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VGA 显示器 -->
+      <section class="pane pane-screen" id="screenPane" tabindex="0" aria-label="VGA 显示器，点击后键盘输入" hidden>
+        <header class="pane-bar">
+          <div class="win-dots amber" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="pane-id">
+            <b>显示器</b><em>VGA · tty1 文本控制台</em>
+          </div>
+          <div class="pane-tools">
+            <span class="pane-hint" id="screenHint">点击屏幕捕获键盘</span>
+            <div class="seg" id="viewSwitchScreen" role="group" aria-label="视图切换">
+              <button class="seg-btn" data-view="term" type="button">终端</button>
+              <button class="seg-btn active" data-view="screen" type="button">VGA</button>
+            </div>
+          </div>
+        </header>
+        <div class="screen-wrap" id="screenWrap">
+          <div id="screenContainer">
+            <div style="white-space: pre; font: 14px monospace; line-height: 14px"></div>
+            <canvas style="display: none"></canvas>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <div class="sidebar-resizer" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="拖动调整工作台宽度" title="拖动调整工作台宽度（双击复位）"></div>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <!-- ───────────── 工作台侧栏 ───────────── -->
+    <aside class="sidebar" id="sidebar" aria-label="工作台">
+      <header class="sidebar-head">
+        <div class="sidebar-heading">
+          <h2 id="sidebarTitle">快捷命令</h2>
+          <p id="sidebarSub">系统信息、网络与常用操作</p>
+        </div>
+        <button class="icon-btn" id="btnSidebarClose" type="button" title="收起工作台" aria-label="收起工作台">
+          <svg class="ico"><use href="#i-x"/></svg>
+        </button>
+      </header>
+      <nav class="tabs" id="sideTabs" role="tablist">
+        <button class="tab active" data-tab="quick" role="tab" type="button">
+          <svg class="ico"><use href="#i-bolt"/></svg><span>快捷</span>
+        </button>
+        <button class="tab" data-tab="files" role="tab" type="button">
+          <svg class="ico"><use href="#i-folder"/></svg><span>文件</span>
+        </button>
+        <button class="tab" data-tab="network" role="tab" type="button">
+          <svg class="ico"><use href="#i-globe"/></svg><span>网络</span>
+          <i class="tab-dot" id="tabNetDot"></i>
+        </button>
+        <button class="tab" data-tab="system" role="tab" type="button">
+          <svg class="ico"><use href="#i-cpu"/></svg><span>系统</span>
+        </button>
+      </nav>
+
+      <div class="side-body" id="sideBody">
+        <!-- ── 快捷命令 ── -->
+        <section class="tab-panel active" id="tab-quick" data-panel="quick" role="tabpanel">
+          <p class="panel-hint">点击即可向 guest 终端发送命令；自定义命令保存在本地浏览器。</p>
+          <ul class="cmd-list" id="quickList"></ul>
+          <form class="cmd-form" id="quickForm" autocomplete="off">
+            <div class="field-label">自定义快捷命令</div>
+            <input id="quickName" class="input" type="text" placeholder="名称，如：查看日志" maxlength="24">
+            <textarea id="quickCmd" class="input textarea" rows="2" placeholder="命令，如：tail -n 50 /var/log/messages" spellcheck="false"></textarea>
+            <button class="btn primary block" type="submit">添加到快捷命令</button>
+          </form>
+        </section>
+
+        <!-- ── 文件 ── -->
+        <section class="tab-panel" id="tab-files" data-panel="files" role="tabpanel">
+          <div class="files-head">
+            <div class="path-crumbs" id="fileCrumbs"></div>
+            <button class="icon-btn sm" id="btnFileRefresh" type="button" title="刷新目录" aria-label="刷新目录">
+              <svg class="ico"><use href="#i-refresh"/></svg>
+            </button>
+          </div>
+          <div class="persist-bar" id="persistBar" data-state="idle">
+            <i class="persist-dot"></i>
+            <span id="persistStatus">本地持久化初始化…</span>
+            <button class="mini-btn persist-clear" id="btnPersistClear" type="button">清空</button>
+          </div>
+          <ul class="file-list" id="fileList"></ul>
+          <p class="panel-hint" id="fileEmptyHint" hidden>当前目录为空：拖拽文件到下方上传，或新建文本 / 文件夹。</p>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="上传文件">
+            <svg class="ico"><use href="#i-upload"/></svg>
+            <b>拖拽文件到此处，或点击选择</b>
+            <em>上传到当前目录（guest 中位于 <code>/mnt/host</code>）</em>
+            <input type="file" id="fileInput" multiple hidden>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn sm" id="btnTextImport" type="button">新建文本文件</button>
+            <button class="btn sm" id="btnNewFolder" type="button">新建文件夹</button>
+          </div>
+
+          <div class="field-label">从共享目录读取指定路径</div>
+          <div class="inline-form">
+            <input id="guestPath" class="input" type="text" placeholder="/mnt/host/hello.txt" spellcheck="false" aria-label="guest 文件路径">
+            <button class="btn" id="btnGuestRead" type="button">读取</button>
+          </div>
+          <p class="panel-hint">共享目录 <code>/mnt/host</code> 的内容会自动保存到本机浏览器（IndexedDB），刷新页面或重启虚拟机后自动恢复。通过本面板上传 / 新建的文件与文件夹由浏览器创建（owner=root），guest 内可直接修改；guest 内自行 <code>mkdir</code> 的文件夹仍受 v86 共享层权限限制（建议在这里新建后再进终端编辑）。</p>
+        </section>
+
+        <!-- ── 网络 ── -->
+        <section class="tab-panel" id="tab-network" data-panel="network" role="tabpanel">
+          <div class="card">
+            <div class="card-head">
+              <b>中继连接</b>
+              <span class="net-state" id="netStateLabel" data-state="unknown">检测中…</span>
+            </div>
+            <div class="net-url" id="netCurrent">—</div>
+            <div class="net-meta" id="netLatency">—</div>
+            <div class="btn-row">
+              <button class="btn sm" id="btnNetProbe" type="button">重新探测</button>
+              <button class="btn sm primary" id="btnNetRestart" type="button">应用并重启</button>
+            </div>
+          </div>
+
+          <div class="field-label">网络模式</div>
+          <div class="radio-list" id="netModes">
+            <label><input type="radio" name="netmode" value="auto"><span><b>自动</b><em>优先使用同源内置中继 /relay；本机开发用本地中继；否则用公共中继</em></span></label>
+            <label><input type="radio" name="netmode" value="public"><span><b>公共中继</b><em>wss://relay.widgetry.org · 第三方免费服务</em></span></label>
+            <label><input type="radio" name="netmode" value="local"><span><b>本地中继</b><em>ws://localhost:8086 · 需运行 ./start.sh</em></span></label>
+            <label><input type="radio" name="netmode" value="custom"><span><b>自定义中继</b><em>任意兼容 v86 wsproxy 的 ws(s) 地址</em></span></label>
+            <label><input type="radio" name="netmode" value="off"><span><b>关闭网络</b><em>不挂载网卡，离线运行</em></span></label>
+          </div>
+          <div class="field" id="netCustomField" hidden>
+            <input id="netCustomUrl" class="input" type="text" placeholder="wss://relay.example.com/" spellcheck="false" aria-label="自定义中继地址">
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <b>Guest 网络</b>
+              <button class="icon-btn sm" id="btnNetRefresh" type="button" title="刷新" aria-label="刷新">
+                <svg class="ico"><use href="#i-refresh"/></svg>
+              </button>
+            </div>
+            <dl class="kv">
+              <div><dt>eth0 IP</dt><dd id="gIp">—</dd></div>
+              <div><dt>网关</dt><dd id="gGw">—</dd></div>
+              <div><dt>DNS</dt><dd id="gDns">—</dd></div>
+            </dl>
+          </div>
+
+          <div class="field-label">一键检测</div>
+          <div class="diag-list" id="diagList">
+            <div class="diag-row" data-check="gw">
+              <span class="diag-ico"></span><b>网关连通</b><em id="diag-gw">未检测</em>
+              <button class="mini-btn" data-run="gw" type="button">检测</button>
+            </div>
+            <div class="diag-row" data-check="dns">
+              <span class="diag-ico"></span><b>DNS 解析</b><em id="diag-dns">未检测</em>
+              <button class="mini-btn" data-run="dns" type="button">检测</button>
+            </div>
+            <div class="diag-row" data-check="https">
+              <span class="diag-ico"></span><b>HTTPS 出站</b><em id="diag-https">未检测</em>
+              <button class="mini-btn" data-run="https" type="button">检测</button>
+            </div>
+            <div class="diag-row" data-check="apk">
+              <span class="diag-ico"></span><b>apk update</b><em id="diag-apk">未检测</em>
+              <button class="mini-btn" data-run="apk" type="button">检测</button>
+            </div>
+          </div>
+          <button class="btn primary block" id="btnNetDiagAll" type="button">一键检测全部</button>
+
+          <div class="field-label">apk 镜像源</div>
+          <div class="inline-form">
+            <select id="mirrorSelect" class="input select" aria-label="apk 镜像源">
+              <option value="aliyun">阿里云 · mirrors.aliyun.com</option>
+              <option value="tuna">清华 · mirrors.tuna.tsinghua.edu.cn</option>
+              <option value="ustc">中科大 · mirrors.ustc.edu.cn</option>
+            </select>
+            <button class="btn" id="btnMirrorApply" type="button">切换并更新</button>
+          </div>
+          <p class="panel-hint">默认镜像已使用阿里云源；切换会写入 guest 的 <code>/etc/apk/repositories</code> 并运行 <code>apk update</code>。</p>
+        </section>
+
+        <!-- ── 系统 ── -->
+        <section class="tab-panel" id="tab-system" data-panel="system" role="tabpanel">
+          <div class="stat-grid">
+            <div class="stat-card"><label>MIPS</label><b id="statMips">—</b></div>
+            <div class="stat-card"><label>运行时长</label><b id="statUptime">00:00</b></div>
+            <div class="stat-card"><label>内存</label><b id="statMem">—</b><em id="statMemPct">—</em></div>
+            <div class="stat-card"><label>磁盘剩余</label><b id="statDisk">—</b><em id="statDiskPct">—</em></div>
+            <div class="stat-card"><label>进程数</label><b id="statProcs">—</b></div>
+            <div class="stat-card"><label>负载</label><b id="statLoad">—</b></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <b>系统信息</b>
+              <button class="icon-btn sm" id="btnSysRefresh" type="button" title="刷新" aria-label="刷新">
+                <svg class="ico"><use href="#i-refresh"/></svg>
+              </button>
+            </div>
+            <dl class="kv">
+              <div><dt>内核</dt><dd id="sysKernel">Linux 7.3.11-virt</dd></div>
+              <div><dt>架构</dt><dd>i686 (x86 · 32-bit)</dd></div>
+              <div><dt>发行版</dt><dd>Alpine Linux 3.25.1</dd></div>
+              <div><dt>模拟器</dt><dd>v86 0.5.504 · WASM JIT</dd></div>
+              <div><dt>内存分配</dt><dd>512 MB</dd></div>
+              <div><dt>虚拟机状态</dt><dd id="sysVmState">启动中</dd></div>
+              <div><dt>引导参数</dt><dd class="wrap">quiet · mitigations=off</dd></div>
+            </dl>
+          </div>
+          <p class="panel-hint" id="sysSourceHint">数据由 guest 内的 <code>aw-agent</code> 每 2 秒写入 9p 共享目录后读取；在 shell 中可输入 <code>fastfetch</code> 查看更多。</p>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ───────────── 底栏：操作 + 指标 + 虚拟按键 ───────────── -->
+  <footer class="footer" id="footer">
+    <div class="statusbar">
+      <div class="dock" id="dock">
+        <button class="sb-btn" id="btnPause" type="button" title="暂停 / 继续虚拟机" disabled>
+          <svg class="ico" id="pauseIcon"><use href="#i-pause"/></svg><span id="pauseLabel">暂停</span>
+        </button>
+        <button class="sb-btn" id="btnRestart" type="button" title="重新启动 Alpine" disabled>
+          <svg class="ico"><use href="#i-restart"/></svg><span>重启</span>
+        </button>
+      </div>
+      <button class="dock-expand hide-mobile" id="dockExpand" type="button" title="展开操作栏" aria-label="展开操作栏" hidden>
+        <svg class="ico"><use href="#i-chev-up"/></svg>
+      </button>
+      <span class="sb-sep hide-mobile" aria-hidden="true"></span>
+      <div class="sb-metrics" aria-label="运行指标">
+        <span class="sb-metric" title="模拟器速度（每秒百万条指令）"><i>MIPS</i><b id="metricMips">—</b></span>
+        <span class="sb-metric" title="guest 内存占用"><i>内存</i><b id="metricMem">512 MB</b></span>
+        <span class="sb-metric hide-narrow" title="根盘剩余空间"><i>磁盘</i><b id="metricDisk">—</b></span>
+        <span class="sb-metric" title="运行时长"><i>运行</i><b id="metricUptime">00:00</b></span>
+      </div>
+      <div class="sb-right">
+        <button class="sb-chip hide-mobile" id="persistChip" data-state="idle" type="button" title="文件持久化状态（点击打开文件面板）">
+          <svg class="ico"><use href="#i-database"/></svg><span id="persistChipText">本地存储</span>
+        </button>
+        <button class="sb-icon hide-mobile" id="btnShot2" type="button" title="终端截图" aria-label="终端截图">
+          <svg class="ico"><use href="#i-camera"/></svg>
+        </button>
+        <button class="sb-icon" id="btnSidebarDock" type="button" title="工作台" aria-label="工作台">
+          <svg class="ico"><use href="#i-panel"/></svg>
+        </button>
+        <button class="dock-collapse hide-mobile" id="dockCollapse" type="button" title="收起操作栏" aria-label="收起操作栏">
+          <svg class="ico"><use href="#i-chev"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="vkeys" id="vkeys" role="toolbar" aria-label="虚拟快捷键">
+      <button class="vk" data-key="esc" type="button">Esc</button>
+      <button class="vk" data-key="tab" type="button">Tab</button>
+      <button class="vk" data-key="ctrlc" type="button">^C</button>
+      <button class="vk mod" data-mod="ctrl" type="button">Ctrl</button>
+      <button class="vk mod" data-mod="alt" type="button">Alt</button>
+      <button class="vk" data-key="left" type="button" aria-label="左">←</button>
+      <button class="vk" data-key="up" type="button" aria-label="上">↑</button>
+      <button class="vk" data-key="down" type="button" aria-label="下">↓</button>
+      <button class="vk" data-key="right" type="button" aria-label="右">→</button>
+      <button class="vk" data-char="-" type="button">-</button>
+      <button class="vk" data-char="/" type="button">/</button>
+      <button class="vk" data-char="|" type="button">|</button>
+      <button class="vk" data-char="~" type="button">~</button>
+      <button class="vk" data-key="space" type="button">␣</button>
+      <button class="vk vk-paste" id="vkPaste" type="button">粘贴</button>
+      <button class="vk vk-enter" data-key="enter" type="button">回车</button>
+    </div>
+  </footer>
+</div>
+
+<button class="zen-exit" id="zenExit" type="button" title="退出专注模式">退出专注</button>
+
+<!-- ───────────── 启动页（控制台风格） ───────────── -->
+<div class="boot-overlay" id="bootOverlay">
+  <div class="boot-console">
+    <header class="boot-head">
+      <b>Alpine Web</b>
+      <span>v86 · Alpine Linux 3.25.1 · i686 · ttyS0 115200 8n1</span>
+    </header>
+
+    <div class="boot-launcher" id="bootLauncher" hidden>
+      <p>自动启动已关闭。点击启动虚拟机。</p>
+      <button class="btn primary" id="btnLaunch" type="button">启动 Alpine Linux</button>
+    </div>
+
+    <div class="boot-progress" id="bootProgress">
+      <div class="boot-stage-row">
+        <span class="boot-stage" id="bootStage">正在唤醒 v86 虚拟机…</span>
+        <span class="boot-percent" id="bootPercent">0%</span>
+      </div>
+      <div class="progress"><div class="progress-bar" id="bootBar"></div></div>
+      <div class="boot-detail" id="bootDetail">准备中</div>
+      <ol class="boot-steps" id="bootSteps">
+        <li class="step" data-step="0"><i></i>加载模拟器 v86.wasm</li>
+        <li class="step" data-step="1"><i></i>加载内核与 initramfs</li>
+        <li class="step" data-step="2"><i></i>挂载根文件系统 /dev/sda</li>
+        <li class="step" data-step="3"><i></i>启动 9p 共享与网络</li>
+        <li class="step" data-step="4"><i></i>进入 Shell (ttyS0)</li>
+      </ol>
+      <pre class="boot-log" id="bootLog"></pre>
+      <div class="boot-actions" id="bootActions" hidden>
+        <button class="btn primary" id="btnRetryBoot" type="button">重试启动</button>
+        <button class="btn" id="btnBootOffline" type="button">离线启动（关闭网络）</button>
+      </div>
+      <p class="boot-tip">极简 initramfs · Linux 7.3.11-0-virt · 首次加载约 8–15 秒</p>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 终端右键菜单 ───────────── -->
+<div class="ctx-menu" id="ctxMenu" hidden role="menu">
+  <button class="ctx-item" data-act="copy" role="menuitem" type="button"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span><kbd>Ctrl/⌘ C</kbd></button>
+  <button class="ctx-item" data-act="paste" role="menuitem" type="button"><svg class="ico"><use href="#i-paste"/></svg><span>粘贴</span><kbd>Ctrl/⌘ V</kbd></button>
+  <button class="ctx-item" data-act="selectAll" role="menuitem" type="button"><svg class="ico"><use href="#i-term"/></svg><span>全选</span></button>
+  <button class="ctx-item" data-act="search" role="menuitem" type="button"><svg class="ico"><use href="#i-search"/></svg><span>搜索</span><kbd>Ctrl/⌘ F</kbd></button>
+  <button class="ctx-item" data-act="clear" role="menuitem" type="button"><svg class="ico"><use href="#i-clear"/></svg><span>清屏</span></button>
+</div>
+
+<!-- ───────────── 设置弹窗 ───────────── -->
+<div class="modal" id="modalSettings" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="modal-head">
+      <div class="modal-head-main">
+        <span class="modal-ico"><svg class="ico"><use href="#i-gear"/></svg></span>
+        <div>
+          <h3 id="settingsTitle">设置</h3>
+          <p>外观、终端交互、文件持久化、网络与软件源</p>
+        </div>
+      </div>
+      <button class="icon-btn" data-close="modalSettings" type="button" title="关闭" aria-label="关闭">
+        <svg class="ico"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <section class="set-group">
+        <h4>外观</h4>
+        <div class="set-row">
+          <div><b>主题</b><em>明暗配色，默认暗色</em></div>
+          <div class="seg" id="setTheme" role="group" aria-label="主题">
+            <button class="seg-btn" data-set-theme="dark" type="button">暗色</button>
+            <button class="seg-btn" data-set-theme="light" type="button">亮色</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div><b>终端字号</b><em>12 – 18 px，实时预览</em></div>
+          <div class="stepper">
+            <button class="icon-btn sm" id="fontDec" type="button" aria-label="减小字号">−</button>
+            <b id="fontVal">13</b>
+            <button class="icon-btn sm" id="fontInc" type="button" aria-label="增大字号">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>终端与交互</h4>
+        <div class="set-row">
+          <div><b>选中自动复制</b><em>松开选择后自动写入剪贴板</em></div>
+          <label class="switch"><input type="checkbox" id="setAutoCopy"><i></i></label>
+        </div>
+        <div class="set-row">
+          <div><b>后台自动暂停</b><em>页面隐藏时暂停虚拟机，返回后自动恢复</em></div>
+          <label class="switch"><input type="checkbox" id="setPauseHidden" checked><i></i></label>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>文件持久化</h4>
+        <div class="set-row">
+          <div><b>持久化共享目录</b><em>把 /mnt/host 的文件自动保存到本机 IndexedDB，刷新或重启后恢复；数据不上传</em></div>
+          <label class="switch"><input type="checkbox" id="setPersist" checked><i></i></label>
+        </div>
+        <div class="set-row">
+          <div><b>本地占用</b><em id="persistUsage">—</em></div>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>网络与软件源</h4>
+        <div class="set-row col">
+          <div><b>中继模式</b><em>变更后需要重启虚拟机生效</em></div>
+          <select id="setNetMode" class="input select">
+            <option value="auto">自动（同源内置 / 本地 / 公共）</option>
+            <option value="public">公共中继 wss://relay.widgetry.org</option>
+            <option value="local">本地中继 ws://localhost:8086</option>
+            <option value="custom">自定义中继</option>
+            <option value="off">关闭网络</option>
+          </select>
+          <input id="setCustomRelay" class="input" type="text" placeholder="wss://relay.example.com/" spellcheck="false" hidden aria-label="自定义中继地址">
+        </div>
+        <div class="set-row">
+          <div><b>apk 镜像源</b><em>写入 guest 并运行 apk update</em></div>
+          <select id="setMirror" class="input select slim">
+            <option value="aliyun">阿里云</option>
+            <option value="tuna">清华大学</option>
+            <option value="ustc">中科大</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>启动</h4>
+        <div class="set-row">
+          <div><b>打开页面自动启动</b><em>关闭后显示启动按钮，由你手动点击</em></div>
+          <label class="switch"><input type="checkbox" id="setAutoStart" checked><i></i></label>
+        </div>
+      </section>
+
+      <section class="set-group">
+        <h4>分享与诊断</h4>
+        <div class="btn-row wrap">
+          <button class="btn sm" id="btnCopyLink" type="button">复制页面链接</button>
+          <button class="btn sm" id="btnCopyStatus" type="button">复制运行状态</button>
+          <button class="btn sm" id="btnExportText" type="button">导出终端文本</button>
+        </div>
+      </section>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn" data-close="modalSettings" type="button">取消</button>
+      <button class="btn primary" id="settingsSave" type="button">保存并应用</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ───────────── 帮助弹窗 ───────────── -->
+<div class="modal" id="modalHelp" aria-hidden="true">
+  <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <header class="modal-head">
+      <div class="modal-head-main">
+        <span class="modal-ico"><svg class="ico"><use href="#i-help"/></svg></span>
+        <div>
+          <h3 id="helpTitle">快速上手</h3>
+          <p>一个跑在浏览器里的完整 Alpine Linux（i686）</p>
+        </div>
+      </div>
+      <button class="icon-btn" data-close="modalHelp" type="button" title="关闭" aria-label="关闭">
+        <svg class="ico"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <div class="help-grid">
+        <div>
+          <h4>系统信息</h4>
+          <dl class="kv">
+            <div><dt>发行版</dt><dd>Alpine Linux 3.25.1 (x86)</dd></div>
+            <div><dt>内核</dt><dd>Linux 7.3.11-virt (i686)</dd></div>
+            <div><dt>登录用户</dt><dd>root（tty1 / ttyS0 自动登录）</dd></div>
+            <div><dt>root 密码</dt><dd>alpine</dd></div>
+            <div><dt>模拟器</dt><dd>v86 · x86→WASM JIT</dd></div>
+            <div><dt>apk 源</dt><dd>阿里云（可切换）</dd></div>
+          </dl>
+          <h4>可以试试</h4>
+          <pre>uname -a &amp;&amp; cat /etc/os-release
+ip -4 addr show eth0
+ping -c 1 10.0.2.2
+apk update &amp;&amp; apk add fastfetch
+fastfetch
+ls -la /mnt/host
+echo hi &gt; /mnt/host/hi.txt</pre>
+        </div>
+        <div>
+          <h4>复制、粘贴与选区</h4>
+          <ul class="tips">
+            <li><b>复制：</b>选中后点击悬浮“复制”，或 <kbd>Ctrl/⌘ C</kbd>（有选区时） / <kbd>Ctrl/⌘ Shift C</kbd>。</li>
+            <li><b>粘贴：</b><kbd>Ctrl/⌘ V</kbd>、右键菜单、工具栏按钮或移动端虚拟键“粘贴”。</li>
+            <li><b>选区：</b>按住左键拖动即可高亮；拖到终端上下边缘会自动滚动。<kbd>Esc</kbd> 关闭搜索/弹窗。</li>
+            <li><b>移动端：</b>长按终端选择文本，选中后点悬浮“复制/粘贴”。</li>
+            <li><b>焦点：</b>点击终端输入；打开弹窗/侧栏后可用 <kbd>Esc</kbd> 关闭返回。</li>
+          </ul>
+          <h4>联网、文件与持久化</h4>
+          <p class="help-p">本机执行 <code>./start.sh</code> 启动本地中继；<code>node server.js</code> 单端口部署使用同源中继 <code>/relay</code>。共享目录 <code>/mnt/host</code> 对应「文件」面板，可浏览、上传、新建、重命名、下载；文件会自动保存到本机 IndexedDB，刷新或重启后恢复。sshd 已安装但默认不启动，需要时执行 <code>rc-service sshd start</code>。</p>
+        </div>
+      </div>
+      <div class="credits">
+        构建于开源之上：v86 (BSD-2) · Alpine Linux · xterm.js (MIT) · RootlessRelay (MIT)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 终端截图弹窗 ───────────── -->
+<div class="modal" id="modalShot" aria-hidden="true">
+  <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="shotTitle">
+    <header class="modal-head">
+      <div class="modal-head-main">
+        <span class="modal-ico"><svg class="ico"><use href="#i-camera"/></svg></span>
+        <div>
+          <h3 id="shotTitle">终端截图</h3>
+          <p>当前终端视口渲染为 PNG</p>
+        </div>
+      </div>
+      <button class="icon-btn" data-close="modalShot" type="button" title="关闭" aria-label="关闭">
+        <svg class="ico"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="modal-body shot-body">
+      <img id="shotImg" alt="终端截图" class="shot-img">
+    </div>
+    <footer class="modal-foot">
+      <button class="btn" data-close="modalShot" type="button">关闭</button>
+      <button class="btn primary" id="btnShotDownload" type="button">下载 PNG</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ───────────── 导出 / 预览文件弹窗 ───────────── -->
+<div class="modal" id="modalExport" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <header class="modal-head">
+      <div class="modal-head-main">
+        <span class="modal-ico"><svg class="ico"><use href="#i-file"/></svg></span>
+        <div>
+          <h3 id="exportTitle">导出内容</h3>
+          <p id="exportSub">可在受限制的 iframe 中复制文本或下载文件</p>
+        </div>
+      </div>
+      <button class="icon-btn" data-close="modalExport" type="button" title="关闭" aria-label="关闭">
+        <svg class="ico"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <textarea id="exportText" class="input textarea mono export-ta" readonly spellcheck="false" aria-label="导出内容"></textarea>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn" data-close="modalExport" type="button">关闭</button>
+      <button class="btn" id="exportCopy" type="button">复制内容</button>
+      <button class="btn primary" id="exportDownload" type="button">下载文件</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ───────────── 导入文本弹窗 ───────────── -->
+<div class="modal" id="modalImport" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <header class="modal-head">
+      <div class="modal-head-main">
+        <span class="modal-ico"><svg class="ico"><use href="#i-file"/></svg></span>
+        <div>
+          <h3 id="importTitle">新建文本文件</h3>
+          <p>写入共享目录当前文件夹（guest 中位于 <code>/mnt/host</code>）</p>
+        </div>
+      </div>
+      <button class="icon-btn" data-close="modalImport" type="button" title="关闭" aria-label="关闭">
+        <svg class="ico"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <div class="field">
+        <label for="importName">文件名</label>
+        <input id="importName" class="input" type="text" placeholder="notes.txt" maxlength="80" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="importText">文本内容</label>
+        <textarea id="importText" class="input textarea mono export-ta" rows="8" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn" data-close="modalImport" type="button">取消</button>
+      <button class="btn primary" id="importSave" type="button">保存文件</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ───────────── 名称输入弹窗（新建文件夹 / 重命名） ───────────── -->
+<div class="modal" id="modalName" aria-hidden="true">
+  <div class="modal-box narrow" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+    <header class="modal-head">
+      <div class="modal-head-main">
+        <span class="modal-ico"><svg class="ico"><use href="#i-edit"/></svg></span>
+        <div>
+          <h3 id="nameTitle">新建文件夹</h3>
+          <p id="nameSub">位于 /mnt/host</p>
+        </div>
+      </div>
+      <button class="icon-btn" data-close="modalName" type="button" title="关闭" aria-label="关闭">
+        <svg class="ico"><use href="#i-x"/></svg>
+      </button>
+    </header>
+    <div class="modal-body">
+      <div class="field">
+        <label for="nameInput">名称</label>
+        <input id="nameInput" class="input" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="名称">
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn" data-close="modalName" type="button">取消</button>
+      <button class="btn primary" id="nameConfirm" type="button">确定</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/xterm/xterm.js"></script>
+<script src="vendor/xterm/addon-fit.js"></script>
+<script src="vendor/xterm/addon-search.js"></script>
+<script src="vendor/libv86.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

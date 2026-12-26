@@ -1,0 +1,35 @@
+#!/bin/busybox sh
+# Alpine Web 极简 initramfs 的 /init
+# 只加载挂载 ext4 根盘所必需的内核模块，直接 switch_root 到 /sbin/init。
+# 输出以 AW-BOOT 开头的标记供浏览器端启动进度识别（串口 ttyS0）。
+/bin/busybox mkdir -p /proc /sys /dev /newroot
+
+/bin/busybox mount -t devtmpfs -o mode=0755 devtmpfs /dev
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sysfs /sys
+
+printf 'AW-BOOT init\n'
+
+# 依赖顺序：sd_mod → crc16/mbcache/jbd2 → ext4
+for m in sd_mod crc16 mbcache jbd2 ext4; do
+  /bin/busybox insmod /lib/modules/$m.ko 2>/dev/null
+done
+
+# v86 的磁盘是同步出现的，通常第一轮就已就绪；最多等 4 秒
+i=0
+while [ ! -b /dev/sda ] && [ $i -lt 40 ]; do
+  /bin/busybox sleep 0.1
+  i=$((i + 1))
+done
+
+if ! /bin/busybox mount -t ext4 -o rw,noatime /dev/sda /newroot; then
+  printf 'AW-BOOT rootfs-fail\n'
+  exec /bin/busybox sh
+fi
+printf 'AW-BOOT rootfs\n'
+
+/bin/busybox mount -o move /dev /newroot/dev
+/bin/busybox mount -o move /proc /newroot/proc
+/bin/busybox mount -o move /sys /newroot/sys
+
+exec /bin/busybox switch_root /newroot /sbin/init

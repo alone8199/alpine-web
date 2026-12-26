@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Alpine Web · Toy iframe 嵌入示例</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b0e14; color: #dbe6f3; font-family: system-ui, sans-serif; }
+    .wrap { display: flex; flex-direction: column; height: 100%; }
+    .tip { padding: 8px 12px; font-size: 12px; color: #8b9bb0; }
+    .frame { flex: 1; min-height: 0; padding: 0 8px 8px; }
+    iframe { width: 100%; height: 100%; border: 1px solid rgba(148,170,200,.2); border-radius: 12px; background: #05080c; display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="tip">Toy iframe 接入示例：将 <code>src</code> 改为你的 Alpine Web 静态地址（<code>alpine-web/index.html</code>）。<code>allow="fullscreen"</code> 缺失时会自动降级为专注模式。</div>
+    <div class="frame">
+      <iframe src="./alpine-web/index.html" title="Alpine Web" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
+    </div>
+  </div>
+</body>
+</html>

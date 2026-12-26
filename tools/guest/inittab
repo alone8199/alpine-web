@@ -1,0 +1,13 @@
+# /etc/inittab — Alpine Web 轻量启动
+# 默认不运行 OpenRC（初始化的必须工作由 aw-sysinit.sh 完成），以显著缩短启动时间。
+# OpenRC 仍保留在系统中，可按需手动使用：rc-service sshd start / rc-update add sshd default 等。
+::sysinit:/usr/local/sbin/aw-sysinit.sh
+
+# 串口终端（Web 界面主终端，xterm.js）
+ttyS0::respawn:/sbin/agetty --autologin root -L ttyS0 115200 xterm-256color
+
+# VGA 控制台（界面中的「显示器」视图）
+tty1::respawn:/sbin/agetty --autologin root --noclear tty1 linux
+
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r
