@@ -71,7 +71,7 @@
 
 ## 仓库说明
 
-本仓库保存源码与构建脚本，**不包含**生成物：`dist/`（`./build-toy.sh` 产物）与 `images/alpine.img`（320 MB，超过 GitHub 单文件 100 MB 限制）。克隆后按下方「可复现的镜像构建要点」与 `tools/apply-guest-config.sh` 生成内核、极简 initramfs 与根盘镜像，或直接下载 Releases 中的 Toy 打包产物。
+本仓库保存源码与构建脚本，**不包含**生成物：`dist/`（`./build-toy.sh` 产物）与 `images/alpine.img`（320 MB，超过 GitHub 单文件 100 MB 限制）。克隆后按下方「可复现的镜像构建要点」生成根盘镜像（并把 `vmlinuz-virt`、`initramfs-virt` 放入 `images/`），再运行 `./build-toy.sh` 即可得到完整的 Toy 打包产物。
 
 ## 快速开始
 
